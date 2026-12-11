@@ -19,9 +19,12 @@ CHAPTERS = (
 )
 
 
-def skill_root() -> Path:
-    configured = os.environ.get("RESEARCH_SKILL_DIR")
-    return Path(configured) if configured else Path(__file__).resolve().parents[1] / "skills" / "research" / "references"
+def skill_root(version: str = "1.0") -> Path:
+    if version not in ("1.0", "2.0"):
+        raise ValueError("不支持的 Skill 版本")
+    configured = os.environ.get("RESEARCH_SKILL_DIR" if version == "1.0" else "RESEARCH_SKILL_V2_DIR")
+    folder = "研报skills1.0" if version == "1.0" else "skills2.0"
+    return Path(configured) if configured else Path(__file__).resolve().parents[2] / folder / "references"
 
 
 def list_chapters() -> list[dict[str, str]]:
@@ -29,12 +32,16 @@ def list_chapters() -> list[dict[str, str]]:
     return [{"id": chapter.id, "title": chapter.title} for chapter in CHAPTERS]
 
 
-def load_chapter_skill(chapter_id: str) -> dict[str, str]:
+def load_chapter_skill(chapter_id: str, version: str = "1.0") -> dict[str, str]:
     """Load only the selected chapter and shared citation rules at writing time."""
     chapter = next((item for item in CHAPTERS if item.id == chapter_id), None)
     if chapter is None:
         raise ValueError(f"未知章节: {chapter_id}")
-    root = skill_root()
-    return {"id": chapter.id, "title": chapter.title,
+    root = skill_root(version)
+    result = {"id": chapter.id, "title": chapter.title, "version": version,
             "chapter_guidance": (root / chapter.filename).read_text(encoding="utf-8"),
             "citation_guidance": (root / "溯源与交叉验证手册.md").read_text(encoding="utf-8")}
+    if version == "2.0":
+        result["global_guidance"] = (root / "ch0-全局约束与口径管理.md").read_text(encoding="utf-8")
+        result["orchestration_guidance"] = (root.parent / "SKILL.md").read_text(encoding="utf-8")
+    return result

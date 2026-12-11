@@ -16,10 +16,11 @@ def export_word(company: str, ticker: str, as_of: str, drafts: list[dict[str, An
     numbers = {source.get("sourceId"): index + 1 for index, source in enumerate(sources)}
     def cite(match):
         number = numbers.get(match.group(1))
-        return f"〔{number}，第{match.group(2)}页〕" if number else "〔来源待核验〕"
+        location = f"片段{match.group(2)}" if match.group(1).startswith("sec-") else f"第{match.group(2)}页"
+        return f"〔{number}，{location}〕" if number else "〔来源待核验〕"
     for draft in drafts:
         document.add_heading(str(draft.get("title", "章节")), level=1)
-        text = re.sub(r"\[(akshare-[a-zA-Z0-9]+):p(\d+)\]", cite, str(draft.get("text", "")), flags=re.I)
+        text = re.sub(r"\[((?:akshare|sec)-[a-zA-Z0-9]+):p(\d+)\]", cite, str(draft.get("text", "")), flags=re.I)
         for line in text.splitlines():
             line = re.sub(r"^\s{0,3}#{1,6}\s*", "", line).strip().replace("**", "")
             if line:

@@ -8,6 +8,7 @@ import httpx
 from bs4 import BeautifulSoup
 
 from tools.reports import retrieve_research_reports
+from eastmoney_provider import reports as eastmoney_reports
 
 SINA_URL = "https://stock.finance.sina.com.cn/stock/go.php/vReport_List/kind/search/index.phtml"
 
@@ -52,15 +53,15 @@ async def sina_reports(ticker: str, as_of: str) -> tuple[list[dict], dict]:
 
 async def find_reports(ticker: str, as_of: str) -> tuple[list[dict], list[dict]]:
     results = await asyncio.gather(
-        retrieve_research_reports.ainvoke({"ticker": ticker, "until_date": as_of}),
+        eastmoney_reports(ticker, as_of),
         sina_reports(ticker, as_of), return_exceptions=True)
     combined, diagnostics = [], []
     east, sina = results
     if isinstance(east, BaseException):
-        diagnostics.append({"source": "东方财富（AKShare）", "status": "error", "count": 0, "message": "检索失败，请稍后重试"})
+        diagnostics.append({"source": "东方财富公开研报接口", "status": "error", "count": 0, "message": "检索失败，请稍后重试"})
     else:
         combined.extend(east)
-        diagnostics.append({"source": "东方财富（AKShare）", "status": "ok" if east else "empty", "count": len(east), "message": "已检索近一年个股研报"})
+        diagnostics.append({"source": "东方财富公开研报接口", "status": "ok" if east else "empty", "count": len(east), "message": "直接检索近一年个股研报目录"})
     if isinstance(sina, BaseException):
         diagnostics.append({"source": "新浪财经", "status": "error", "count": 0, "message": "检索失败，请稍后重试"})
     else:
@@ -69,6 +70,7 @@ async def find_reports(ticker: str, as_of: str) -> tuple[list[dict], list[dict]]
         combined.extend(item for item in items if item["source"]["title"] not in existing)
         diagnostics.append(info)
     diagnostics.extend([
+        {"source": "Choice", "status": "not_configured", "count": 0, "message": "等待确认学校试用是否包含量化 API 和研报权限"},
         {"source": "Tushare", "status": "not_configured", "count": 0, "message": "券商研报接口需要单独开通权限，当前未配置"},
         {"source": "Yahoo Finance", "status": "not_available", "count": 0, "message": "免费分析师评级接口不是 A 股券商研报目录，未当作研报检索"},
     ])

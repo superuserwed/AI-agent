@@ -13,6 +13,9 @@ def allowed_actions(state: dict) -> list[str]:
     if stage == "start": return ["resolve_company"]
     if stage == "company": return ["collect_reports"]
     if stage == "reports":
+        return ["collect_financials"]
+    if stage == "financials": return ["check_data"]
+    if stage == "quality":
         if not state.get("material_buffer"): return ["stop"]
         return ["parse_documents"] if state.get("generate_draft") else ["finish"]
     if stage == "parse":
