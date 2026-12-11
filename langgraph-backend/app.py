@@ -1,7 +1,7 @@
 """Research adapter that routes the existing workbench contract through LangGraph."""
 import os
 import asyncio
-from typing import Any, TypedDict
+from typing import Any, TypedDict, Literal
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -12,6 +12,7 @@ from research_graph import initial_state, research_graph
 from pydantic import BaseModel, Field
 from fastapi.responses import Response
 from tools.word_export import export_word
+from tools.yahoo import yahoo_health, yahoo_finance
 
 
 class ResearchState(TypedDict, total=False):
@@ -66,16 +67,30 @@ async def health():
     return {"status": "ok", "provider_configured": bool(os.environ.get("RESEARCH_PROVIDER_BASE_URL"))}
 
 
+@app.get("/providers/yahoo/health")
+async def yahoo_provider_health():
+    return await yahoo_health()
+
+
+@app.get("/providers/yahoo/{ticker}")
+async def yahoo_provider_data(ticker: str):
+    try:
+        return await yahoo_finance.ainvoke({"ticker": ticker})
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+
+
 class StartResearch(BaseModel):
-    ticker: str = Field(pattern=r"^\d{6}$")
+    ticker: str = Field(pattern=r"^(?:\d{6}|[A-Za-z]{1,5}(?:[.-][A-Za-z])?)$")
     company_name: str = ""
     depth: str | None = None
     generate_draft: bool = False
     chapters: list[str] | None = None
+    skill_version: Literal["1.0", "2.0"] = "1.0"
 
 
 class ExportWord(BaseModel):
-    ticker: str = Field(pattern=r"^\d{6}$")
+    ticker: str = Field(pattern=r"^(?:\d{6}|[A-Za-z]{1,5}(?:[.-][A-Za-z])?)$")
     company_name: str = Field(min_length=1, max_length=100)
     as_of: str = Field(max_length=30)
     chapter_drafts: list[dict[str, Any]] = Field(min_length=1, max_length=5)
@@ -91,7 +106,7 @@ async def export_research_word(request: ExportWord):
 @app.post("/research/run")
 async def run_research(request: StartResearch):
     try:
-        result = await research_graph.ainvoke(initial_state(request.ticker, request.company_name, request.depth, request.generate_draft, request.chapters), {"recursion_limit": 40})
+        result = await research_graph.ainvoke(initial_state(request.ticker, request.company_name, request.depth, request.generate_draft, request.chapters, request.skill_version), {"recursion_limit": 40})
         if result.get("last_error"):
             raise HTTPException(400 if result.get("stage") == "invalid_input" else 502, detail={"message": result["last_error"], "events": result.get("supervisor_events", [])})
         return result

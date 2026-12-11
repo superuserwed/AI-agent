@@ -7,6 +7,7 @@ from urllib.parse import urlparse
 
 import httpx
 from pypdf import PdfReader
+from bs4 import BeautifulSoup
 
 MAX_BYTES = 12 * 1024 * 1024
 
@@ -54,6 +55,25 @@ async def read_reports(materials: list[dict]) -> tuple[list[dict], list[dict]]:
         for item in materials[:3]:
             source = item["source"]
             url = source.get("url") or ""
+            if urlparse(url).scheme == "https" and urlparse(url).hostname == "www.sec.gov" and urlparse(url).path.startswith("/Archives/edgar/data/"):
+                try:
+                    from sec_provider import headers
+                    async with client.stream("GET", url, headers=headers()) as response:
+                        response.raise_for_status()
+                        content = bytearray()
+                        async for chunk in response.aiter_bytes():
+                            content.extend(chunk)
+                            if len(content) > MAX_BYTES:
+                                raise ValueError("SEC 文件超出大小限制")
+                    soup = BeautifulSoup(bytes(content), "html.parser")
+                    for node in soup(["script", "style", "ix:header"]): node.decompose()
+                    text = soup.get_text(" ", strip=True)
+                    if not text: raise ValueError("未读取到 SEC 文本")
+                    # For HTML sources, p1 identifies an excerpt, not a printed page number.
+                    excerpts.append({"sourceId": source["sourceId"], "title": source["title"], "page": 1, "text": text[:4000], "location_type": "html_excerpt"})
+                except Exception:
+                    failures.append({"sourceId": source["sourceId"], "reason": "SEC 文件无法读取或解析"})
+                continue
             if urlparse(url).scheme != "https" or urlparse(url).hostname != "pdf.dfcfw.com":
                 failures.append({"sourceId": source["sourceId"], "reason": "缺少支持的 PDF 地址"})
                 continue

@@ -53,3 +53,8 @@ Invoke-RestMethod -Method Post -Uri 'http://127.0.0.1:4321/research/run' -Conten
 东方财富 PDF 在普通 HTTP 返回脚本时，会使用本机 Chrome 正常访问后再次请求。Windows 默认查找 `C:\Program Files\Google\Chrome\Application\chrome.exe`，其他环境设置 `RESEARCH_BROWSER_PATH` 指向已安装的 Chromium 浏览器。服务器可能仍要求交互式验证或拒绝访问，失败会记录在 `document_errors`。
 
 Graph 的研报目录并行查询东方财富（通过 AKShare）和新浪财经，记录每个来源的状态并合并去重。新浪当前仅检索研报目录和详情页链接，PDF 正文解析器尚不支持新浪详情页。Tushare 研报接口需独立权限，未配置；Yahoo 免费分析师评级并非 A 股券商研报目录，因此未将评级伪装为研报。查询结果不足时会显示各来源状态。
+
+
+## Skill 版本选择（当前 MVP）
+
+`POST /research/run` 可传 `skill_version` 为 `1.0` 或 `2.0`，省略时为 1.0。前端左侧可选择。1.0 默认读取工作区 `研报skills1.0/references`，可通过 `RESEARCH_SKILL_DIR` 指定；2.0 默认读取 `skills2.0/references`，可通过 `RESEARCH_SKILL_V2_DIR` 指定其 references 目录，并在父目录放置 `SKILL.md`。当前 2.0 仅把总编排、ch0、章节和来源手册作为指南提供给写作节点，其台账、跳转构建和门禁脚本未执行，初稿必须人工复核。Skill 文件在项目外，部署需要显式复制并设置路径。
