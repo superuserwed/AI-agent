@@ -1,4 +1,5 @@
 """Uncredentialed metasearch; results are leads, not verified research reports."""
+
 import asyncio
 from urllib.parse import urlsplit
 
@@ -28,7 +29,20 @@ async def web_search(query: str, limit: int = 5) -> dict:
         raise ValueError("搜索词或数量无效")
     try:
         results = await asyncio.to_thread(_search, query, limit)
-        return {"provider": "DDGS 聚合搜索", "query": query, "status": "ok" if results else "empty", "results": results,
-                "message": f"找到 {len(results)} 条完整链接，来源与正文尚待核验" if results else "未找到可用的完整链接"}
+        return {
+            "provider": "DDGS 聚合搜索",
+            "query": query,
+            "status": "ok" if results else "empty",
+            "results": results,
+            "message": f"找到 {len(results)} 条完整链接，来源与正文尚待核验"
+            if results
+            else "未找到可用的完整链接",
+        }
     except Exception:
-        return {"provider": "DDGS 聚合搜索", "query": query, "status": "error", "results": [], "message": "搜索服务不可用、被限流或网络异常"}
+        return {
+            "provider": "DDGS 聚合搜索",
+            "query": query,
+            "status": "error",
+            "results": [],
+            "message": "搜索服务不可用、被限流或网络异常",
+        }
