@@ -1,7 +1,9 @@
 """Tool 2: read report PDF pages and preserve source IDs and page locations."""
+
 from typing import Any
-from langchain_core.tools import tool
+
 from documents import read_reports
+from langchain_core.tools import tool
 
 
 @tool("parse_research_documents")

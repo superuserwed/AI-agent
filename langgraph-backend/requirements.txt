@@ -8,3 +8,15 @@ playwright>=1.50,<2
 python-docx>=1.1,<2
 yfinance>=1.0,<2
 ddgs>=9.16,<10
+matplotlib>=3.9,<4
+langchain-chroma>=1.2,<2
+PyYAML>=6,<7
+formualizer==0.17.1
+openpyxl>=3.1,<4
+
+beautifulsoup4
+requests
+pandas
+numpy
+langchain-core
+curl-cffi

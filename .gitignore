@@ -5,3 +5,14 @@ __pycache__/
 .env.local
 .env.*
 userInfo
+
+!.env.example
+*.log
+*.tsbuildinfo
+.next/
+node_modules/
+.ruff_cache/
+.research_index/
+.shortcut/
+langgraph-backend/output/
+*.zip

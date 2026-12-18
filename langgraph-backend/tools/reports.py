@@ -1,9 +1,10 @@
 """Tool 1: retrieve A-share research report metadata."""
+
 import asyncio
 from typing import Literal
 
 from langchain_core.tools import tool
-from akshare_provider import search_materials
+from providers.akshare_provider import search_materials
 
 
 @tool("retrieve_research_reports")
